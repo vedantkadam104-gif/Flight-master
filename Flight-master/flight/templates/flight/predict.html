@@ -1,0 +1,346 @@
+{% extends 'flight/layout.html' %}
+{% load static %}
+
+{% block head %}
+<title>Price Predictor</title>
+<style>
+  .predict-wrapper {
+    max-width: 780px;
+    margin: 3rem auto 5rem;
+    padding: 0 1rem;
+  }
+
+  .predict-heading { font-size: 1.8rem; font-weight: 700; color: #1e293b; margin-bottom: 0.3rem; }
+  .predict-sub { color: #64748b; font-size: 0.95rem; margin-bottom: 1.5rem; }
+
+  .predict-card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 2.2rem 2.5rem;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.09);
+    margin-bottom: 2rem;
+  }
+
+  .form-group { margin-bottom: 1.4rem; }
+  .form-group label {
+    display: block; font-size: 0.82rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.07em;
+    color: #64748b; margin-bottom: 0.5rem;
+  }
+  .form-group select, .form-group input {
+    width: 100%; padding: 0.75rem 1rem;
+    border: 2px solid #e2e8f0; border-radius: 10px;
+    font-size: 0.95rem; color: #1e293b; background: #f8fafc;
+    appearance: none; -webkit-appearance: none;
+    transition: border-color 0.2s; cursor: pointer;
+    box-sizing: border-box;
+  }
+  .form-group select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394a3b8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 1rem center;
+    background-color: #f8fafc;
+  }
+  .form-group select:focus,
+  .form-group input:focus { outline: none; border-color: #2563eb; background-color: #fff; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  .predict-btn {
+    width: 100%; padding: 0.9rem;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: white; border: none; border-radius: 12px;
+    font-size: 1rem; font-weight: 700; cursor: pointer;
+    margin-top: 0.5rem; transition: opacity 0.2s, transform 0.15s;
+  }
+  .predict-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+
+  /* ── Result ─────────────────────────────────────────────────── */
+  .result-box {
+    background: linear-gradient(135deg, #eff6ff, #f5f3ff);
+    border: 2px solid #c7d2fe; border-radius: 16px;
+    padding: 1.8rem 2rem; text-align: center; margin-top: 1.5rem;
+  }
+  .result-label { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #7c3aed; margin-bottom: 0.5rem; }
+  .result-price { font-size: 3rem; font-weight: 900; color: #1e293b; line-height: 1; }
+  .result-price span { font-size: 1.5rem; color: #7c3aed; }
+  .result-note { margin-top: 0.6rem; font-size: 0.82rem; color: #94a3b8; }
+  .result-route {
+    display: inline-block; margin-top: 0.8rem;
+    background: #fff; border-radius: 8px;
+    padding: 0.4rem 1rem; font-size: 0.9rem;
+    font-weight: 600; color: #2563eb; border: 1px solid #bfdbfe;
+  }
+  .result-model {
+    display: inline-block; margin-top: 0.5rem; margin-left: 0.5rem;
+    background: #f5f3ff; border-radius: 8px;
+    padding: 0.4rem 1rem; font-size: 0.85rem;
+    font-weight: 600; color: #7c3aed; border: 1px solid #ddd6fe;
+  }
+
+  /* ── Model comparison card ──────────────────────────────────── */
+  .comparison-card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 2rem 2.5rem;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+    margin-bottom: 2rem;
+    border-top: 4px solid #2563eb;
+  }
+  .comparison-title {
+    font-size: 1rem; font-weight: 700; color: #1e293b;
+    margin: 0 0 1.2rem; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .comparison-table { width: 100%; border-collapse: collapse; }
+  .comparison-table th {
+    background: #f0f4ff; color: #2563eb;
+    font-size: 0.78rem; text-transform: uppercase;
+    letter-spacing: 0.07em; padding: 0.75rem 1rem;
+    text-align: left; font-weight: 700;
+  }
+  .comparison-table th:first-child { border-radius: 8px 0 0 8px; }
+  .comparison-table th:last-child  { border-radius: 0 8px 8px 0; }
+  .comparison-table td {
+    padding: 0.85rem 1rem; font-size: 0.95rem;
+    color: #1e293b; border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  .comparison-table tr:last-child td { border-bottom: none; }
+  .comparison-table tr.best-row td  { background: #f0fdf4; }
+
+  /* metric bar */
+  .metric-wrap { display: flex; align-items: center; gap: 0.6rem; }
+  .metric-val  { min-width: 60px; font-weight: 700; font-size: 0.95rem; }
+  .bar-bg      { flex: 1; height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+  .bar-fill    { height: 100%; border-radius: 99px; background: linear-gradient(90deg,#2563eb,#7c3aed); }
+  .bar-fill.g  { background: linear-gradient(90deg,#16a34a,#15803d); }
+
+  /* badges */
+  .badge-best {
+    display: inline-block; background: #16a34a; color: white;
+    font-size: 0.68rem; font-weight: 700;
+    padding: 0.15rem 0.55rem; border-radius: 20px;
+    margin-left: 0.4rem; text-transform: uppercase; letter-spacing: 0.05em;
+    vertical-align: middle;
+  }
+  .badge-algo { display: inline-block; padding: 0.22rem 0.75rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600; }
+  .badge-lr   { background: #fef3c7; color: #92400e; }
+  .badge-rf   { background: #ede9fe; color: #5b21b6; }
+  .badge-gb   { background: #fce7f3; color: #9d174d; }
+  .badge-xgb  { background: #e0f2fe; color: #0369a1; }
+
+  /* model info pill */
+  .info-pill {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    background: #f0f9ff; border: 1px solid #bae6fd;
+    border-radius: 20px; padding: 0.3rem 0.9rem;
+    font-size: 0.8rem; color: #0369a1; font-weight: 600; margin-bottom: 1.5rem;
+  }
+
+  .comparison-footer {
+    font-size: 0.76rem; color: #94a3b8;
+    margin-top: 0.9rem; padding-top: 0.75rem;
+    border-top: 1px solid #f1f5f9;
+  }
+
+  .error-box {
+    margin-top: 1.5rem; background: #fef2f2;
+    border: 1.5px solid #fca5a5; border-radius: 12px;
+    padding: 1rem 1.4rem; color: #dc2626; font-size: 0.9rem;
+  }
+
+  @media (max-width: 540px) {
+    .form-row { grid-template-columns: 1fr; }
+    .predict-card, .comparison-card { padding: 1.5rem; }
+    .bar-bg { display: none; }
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="predict-wrapper">
+
+  <div class="predict-heading">✈️ Flight Price Predictor</div>
+  <div class="predict-sub">ML-powered fare estimate — 3 algorithms trained &amp; compared, best model auto-selected.</div>
+
+  {% if model_info.rows %}
+  <div class="info-pill">
+    🤖 Trained on {{ model_info.rows }} bookings &nbsp;·&nbsp;
+    Best Model: <strong>&nbsp;{{ best_model_name }}</strong> &nbsp;·&nbsp;
+    MAE ₹{{ model_info.mae }} &nbsp;·&nbsp; R² {{ model_info.r2 }}
+  </div>
+  {% endif %}
+
+  <!-- ══ MODEL COMPARISON TABLE ══════════════════════════════════════════════ -->
+  {% if comparison %}
+  <div class="comparison-card">
+    <p class="comparison-title">📊 Algorithm Comparison — Same Training Data</p>
+    <table class="comparison-table">
+      <thead>
+        <tr>
+          <th>Algorithm</th>
+          <th>Type</th>
+          <th>MAE (₹) ↓</th>
+          <th>R² Score ↑</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in comparison %}
+        <tr {% if m.best %}class="best-row"{% endif %}>
+
+          <td>
+            {% if m.name == 'Linear Regression' %}
+              <span class="badge-algo badge-lr">{{ m.name }}</span>
+            {% elif m.name == 'Random Forest' %}
+              <span class="badge-algo badge-rf">{{ m.name }}</span>
+            {% elif m.name == 'Gradient Boosting' %}
+              <span class="badge-algo badge-gb">{{ m.name }}</span>
+            {% else %}
+              <span class="badge-algo badge-xgb">{{ m.name }}</span>
+            {% endif %}
+            {% if m.best %}<span class="badge-best">✓ Best</span>{% endif %}
+          </td>
+
+          <td style="color:#64748b;font-size:0.88rem;">
+            {% if m.name == 'Linear Regression' %}Baseline / Linear
+            {% elif m.name == 'Random Forest' %}Ensemble · Bagging
+            {% elif m.name == 'Gradient Boosting' %}Ensemble · Boosting
+            {% else %}Ensemble · Boosting (GPU){% endif %}
+          </td>
+
+          <!-- MAE bar: wider bar = lower error (better).
+               We invert by showing 100 - scaled value isn't possible with widthratio,
+               so we note "lower is better" in the header instead and size by absolute value. -->
+          <td>
+            <div class="metric-wrap">
+              <span class="metric-val">₹{{ m.mae }}</span>
+              <div class="bar-bg">
+                {% if comparison %}
+                  {# Scale bar to 80% max width relative to first (highest) MAE entry #}
+                  <div class="bar-fill" style="width:{% widthratio m.mae comparison.0.mae 100 %}%"></div>
+                {% endif %}
+              </div>
+            </div>
+          </td>
+
+          <td>
+            <div class="metric-wrap">
+              <span class="metric-val">{{ m.r2 }}</span>
+              <div class="bar-bg">
+                <div class="bar-fill g" style="width:{{ m.r2_pct }}%"></div>
+              </div>
+            </div>
+          </td>
+
+          <td>
+            {% if m.best %}
+              <span style="color:#16a34a;font-weight:700;">✅ Auto-selected</span>
+            {% else %}
+              <span style="color:#cbd5e1;">—</span>
+            {% endif %}
+          </td>
+
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="comparison-footer">
+      MAE = Mean Absolute Error (average ₹ deviation per prediction, lower is better).
+      R² ranges 0 → 1, where 1 is a perfect fit.
+      The model with the <strong>lowest MAE</strong> is automatically used for all predictions.
+    </p>
+  </div>
+  {% endif %}
+  <!-- ══ END COMPARISON TABLE ════════════════════════════════════════════════ -->
+
+  <!-- ══ PREDICTION FORM ══════════════════════════════════════════════════════ -->
+  <div class="predict-card">
+    <form method="POST" action="{% url 'predict' %}">
+      {% csrf_token %}
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Origin</label>
+          <select name="origin" required>
+            <option value="" disabled {% if not form_data.origin %}selected{% endif %}>Select Origin</option>
+            {% for place in places %}
+              <option value="{{ place.code }}"
+                {% if form_data.origin == place.code %}selected{% endif %}>
+                {{ place.code }} – {{ place.city }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Destination</label>
+          <select name="destination" required>
+            <option value="" disabled {% if not form_data.destination %}selected{% endif %}>Select Destination</option>
+            {% for place in places %}
+              <option value="{{ place.code }}"
+                {% if form_data.destination == place.code %}selected{% endif %}>
+                {{ place.code }} – {{ place.city }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Travel Date</label>
+          <input type="date" name="travel_date" required
+                 value="{{ form_data.travel_date|default:'' }}"
+                 min="{% now 'Y-m-d' %}">
+        </div>
+        <div class="form-group">
+          <label>Seat Class</label>
+          <select name="seat_class" required>
+            <option value="" disabled {% if not form_data.seat_class %}selected{% endif %}>Select Class</option>
+            {% for cls in seat_classes %}
+              <option value="{{ cls }}"
+                {% if form_data.seat_class == cls %}selected{% endif %}>{{ cls }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Days Before Travel (booking lead time)</label>
+        <select name="days_before">
+          {% for val, label in days_before_choices %}
+            <option value="{{ val }}" {% if form_data.days_before == val %}selected{% endif %}>{{ label }}</option>
+          {% empty %}
+            <option value="1"  {% if form_data.days_before == 1  %}selected{% endif %}>1–2 days before</option>
+            <option value="7"  {% if form_data.days_before == 7  %}selected{% endif %}>~1 week before</option>
+            <option value="14" {% if form_data.days_before == 14 %}selected{% endif %}>2 weeks before</option>
+            <option value="30" {% if form_data.days_before == 30 or not form_data.days_before %}selected{% endif %}>1 month before</option>
+            <option value="60" {% if form_data.days_before == 60 %}selected{% endif %}>2 months before</option>
+            <option value="90" {% if form_data.days_before == 90 %}selected{% endif %}>3 months before</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button type="submit" class="predict-btn">🔮 Predict Price</button>
+    </form>
+
+    {% if error %}
+      <div class="error-box">⚠️ {{ error }}</div>
+    {% endif %}
+
+    {% if predicted_price %}
+      <div class="result-box">
+        <div class="result-label">Estimated Fare (per person)</div>
+        <div class="result-price"><span>₹</span>{{ predicted_price }}</div>
+        <div>
+          <span class="result-route">
+            {{ form_data.origin }} → {{ form_data.destination }} · {{ form_data.seat_class }}
+          </span>
+          <span class="result-model">via {{ best_model_name }}</span>
+        </div>
+        <div class="result-note">* Prediction based on historical fare data. Actual prices may vary.</div>
+      </div>
+    {% endif %}
+  </div>
+  <!-- ══ END FORM ═══════════════════════════════════════════════════════════ -->
+
+</div>
+{% endblock %}

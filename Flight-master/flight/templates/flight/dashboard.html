@@ -1,0 +1,163 @@
+{% extends 'flight/layout.html' %}
+{% load static %}
+
+{% block head %}
+<title>Analytics Dashboard</title>
+<style>
+  .dashboard-wrapper {
+    padding: 2rem 1rem 4rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .dash-heading {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 0.3rem;
+  }
+
+  .dash-sub {
+    color: #64748b;
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+  }
+
+  /* Stat Cards */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1.2rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .stat-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 1.4rem 1.6rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    border-left: 5px solid #2563eb;
+    transition: transform 0.2s;
+  }
+
+  .stat-card:hover { transform: translateY(-3px); }
+  .stat-card.green { border-left-color: #16a34a; }
+  .stat-card.red   { border-left-color: #dc2626; }
+  .stat-card.amber { border-left-color: #d97706; }
+  .stat-card.teal  { border-left-color: #0891b2; }
+
+  .stat-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+  }
+
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #1e293b;
+    line-height: 1;
+  }
+
+  .stat-value small {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  /* Chart Cards */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  .chart-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+
+  .chart-card.full { grid-column: 1 / -1; }
+
+  .chart-card img {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+  }
+
+  .chart-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #94a3b8;
+    margin-bottom: 1rem;
+  }
+
+  @media (max-width: 768px) {
+    .chart-grid { grid-template-columns: 1fr; }
+    .chart-card.full { grid-column: 1; }
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="dashboard-wrapper">
+  <div class="dash-heading">📊 Analytics Dashboard</div>
+  <div class="dash-sub">Real-time overview of bookings, revenue, and flight trends.</div>
+
+  <!-- Stat Cards -->
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Bookings</div>
+      <div class="stat-value">{{ total_bookings }}</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Confirmed</div>
+      <div class="stat-value">{{ confirmed }}</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Cancelled</div>
+      <div class="stat-value">{{ cancelled }}</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-label">Pending</div>
+      <div class="stat-value">{{ pending }}</div>
+    </div>
+    <div class="stat-card teal">
+      <div class="stat-label">Total Revenue</div>
+      <div class="stat-value"><small>₹</small>{{ total_revenue }}</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="chart-grid">
+
+    <div class="chart-card">
+      <div class="chart-title">Bookings by Day of Week</div>
+      <img src="data:image/png;base64,{{ chart_days }}" alt="Bookings by day">
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Seat Class Distribution</div>
+      <img src="data:image/png;base64,{{ chart_class }}" alt="Seat class distribution">
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Top Popular Routes</div>
+      <img src="data:image/png;base64,{{ chart_routes }}" alt="Popular routes">
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Revenue Over Time</div>
+      <img src="data:image/png;base64,{{ chart_revenue }}" alt="Revenue over time">
+    </div>
+
+  </div>
+</div>
+{% endblock %}
